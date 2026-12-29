@@ -1,0 +1,174 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "Membre 1 : Core & Entités" #EEF5FF {
+    class GameEngine {
+        - state : GameState
+        - dt : float
+        + initWindow()
+        + runLoop()
+        + update(dt: float)
+        + draw()
+        + cleanup()
+    }
+
+    abstract class Entity {
+        # pos : Vector2
+        # vel : Vector2
+        # speed : float
+        # hp : int
+        # maxHp : int
+        # radius : float
+        # active : bool
+        + {abstract} update(dt: float)
+        + {abstract} draw()
+        + takeDamage(amount: int)
+    }
+
+    class Player {
+        - coins : int
+        - damage : int
+        - invincibilityTimer : float
+        - activeItem : Item*
+        - activeCooldown : float
+        + move(dir: Vector2)
+        + shoot(dir: Vector2)
+        + useActiveItem()
+        + pickUpItem(item: Item)
+    }
+
+    class Projectile {
+        - damage : int
+        - fromPlayer : bool
+        + update(dt: float)
+        + checkCollision(target: Entity) : bool
+    }
+}
+
+package "Membre 2 : Monde & Génération" #EEFFEE {
+    class Stage {
+        - levelNumber : int
+        - grid : Room[10][10]
+        - currentX : int
+        - currentY : int
+        + generateStage()
+        + getCurrentRoom() : Room*
+        + transitionRoom(dir: Direction)
+        + nextStage()
+    }
+
+    class Room {
+        - gridX : int
+        - gridY : int
+        - type : RoomType
+        - visited : bool
+        - cleared : bool
+        - doors : bool[4]
+        + update(dt: float)
+        + draw()
+        + checkCleared() : bool
+        + lockDoors()
+        + unlockDoors()
+    }
+}
+
+package "Membre 3 : Ennemis & IA" #FFF3EE {
+    class Enemy {
+        - type : EnemyType
+        - damage : int
+        - attackTimer : float
+        + updateAI(playerPos: Vector2, dt: float)
+        + attack(playerPos: Vector2)
+    }
+
+    class Boss {
+        - phase : int
+        + specialAttackPattern()
+    }
+
+    Enemy <|-- Boss
+}
+
+package "Membre 4 : Items, UI & Assets" #F9EEFF {
+    class Item {
+        - id : int
+        - name : string
+        - type : ItemType
+        - price : int
+        - hpBonus : int
+        - damageBonus : int
+        - speedBonus : float
+        - effectId : int
+        + applyTo(p: Player)
+    }
+
+    class ItemCatalog {
+        - items : Item[]
+        - seen : bool[]
+        + getRandomItem(type: ItemType) : Item
+        + resetPool()
+    }
+
+    class AssetsManager {
+        + playerSheet : Texture2D
+        + enemySheet : Texture2D
+        + tileset : Texture2D
+        + sfxShoot : Sound
+        + sfxHit : Sound
+        + loadAll()
+        + unloadAll()
+    }
+
+    class HUD {
+        + drawHearts(hp: int, maxHp: int)
+        + drawMinimap(stage: Stage)
+        + drawCoins(coins: int)
+        + drawActiveItem(item: Item*)
+    }
+}
+
+enum GameState {
+    MENU
+    PLAYING
+    PAUSED
+    GAMEOVER
+    WIN
+}
+
+enum RoomType {
+    START
+    NORMAL
+    SHOP
+    CHALLENGE
+    BOSS
+}
+
+enum ItemType {
+    PASSIVE_STAT
+    ACTIVE_USE
+}
+
+' Relations
+Entity <|-- Player
+Entity <|-- Enemy
+Entity <|-- Projectile
+
+GameEngine "1" *-- "1" Player
+GameEngine "1" *-- "1" Stage
+GameEngine "1" *-- "1" AssetsManager
+GameEngine "1" *-- "1" HUD
+GameEngine "1" *-- "1" ItemCatalog
+GameEngine --> GameState
+
+Stage "1" *-- "8..12" Room
+Room --> RoomType
+Room "1" o-- "*" Enemy
+Room "1" o-- "0..4" Item
+Room "1" o-- "*" Projectile
+
+Player "1" o-- "0..1" Item : activeItem
+Item --> ItemType
+ItemCatalog "1" *-- "*" Item
+
+@enduml
